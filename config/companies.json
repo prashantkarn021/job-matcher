@@ -1,0 +1,10 @@
+GREENHOUSE_TOKENS = [
+    "stripe",             
+    "coinbase",           
+    "airbnb",             
+    "doordashusa",        # DoorDash 
+    "spacex",             
+    "andurilindustries",  # Anduril Industries 
+    "figma",              
+    "databricks"          
+]
