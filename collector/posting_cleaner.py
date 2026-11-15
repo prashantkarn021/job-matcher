@@ -8,7 +8,7 @@ from bs4 import BeautifulSoup
 # words in the TITLE that suggest a student / early-career role
 INCLUDE_WORDS = re.compile(
     r"\b(intern|interns|internship|internships|co-?op|new grad|new graduate|"
-    r"university|early career|entry[- ]level|graduate|junior|)\b",
+    r"university|early career|entry[- ]level|graduate|junior)\b",
     re.IGNORECASE,
 )
 # words in the title that mean it is not for students
@@ -87,12 +87,38 @@ def location_status(location_name):
     return NON_US
 
 
+# section headings whose text is company boilerplate, not about the job itself
+BOILERPLATE_HEADING = re.compile(
+    r"pay range|compensation|salary|benefits|perks|our commitment|diversity|"
+    r"equal opportunity|applicant privacy|privacy|compliance|why (join|work)|"
+    r"about (?!you\b|the role|the team|this role|the job|the position)",
+    re.IGNORECASE,
+)
+
+
+def looks_like_heading(line):
+    return len(line) <= 60 and not line.endswith((".", ",", ";"))
+
+
+def strip_boilerplate(text):
+    # Drop company-intro, benefits and legal sections so they add no fake skills.
+    kept = []
+    skipping = False
+    for line in text.split("\n"):
+        if looks_like_heading(line):
+            skipping = bool(BOILERPLATE_HEADING.match(line))
+        if not skipping:
+            kept.append(line)
+    cleaned = "\n".join(kept)
+    return cleaned if len(cleaned) > 200 else text  # safety: never end up empty
+
+
 def clean_job(token, raw):
     # Return (record, reason). record is None when the job is dropped.
     job_id = raw.get("id")
     title = (raw.get("title") or "").strip()
     url = raw.get("absolute_url")
-    description = html_to_text(raw.get("content"))
+    description = strip_boilerplate(html_to_text(raw.get("content")))
     if not (job_id and title and url and description):
         return None, "invalid"
     if not is_student_role(title):
