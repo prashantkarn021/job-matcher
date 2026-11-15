@@ -8,12 +8,12 @@ from bs4 import BeautifulSoup
 # words in the TITLE that suggest a student / early-career role
 INCLUDE_WORDS = re.compile(
     r"\b(intern|interns|internship|internships|co-?op|new grad|new graduate|"
-    r"university|early career|entry[- ]level|graduate|junior|jr)\b",
+    r"university|early career|entry[- ]level|graduate|junior|)\b",
     re.IGNORECASE,
 )
 # words in the title that mean it is not for students
 EXCLUDE_WORDS = re.compile(
-    r"\b(senior|sr|staff|principal|director|lead|head|vp|recruit\w*)\b",
+    r"\b(senior|sr|staff|principal|director|lead|head|vp|high school|recruit\w*)\b",
     re.IGNORECASE,
 )
 
