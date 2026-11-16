@@ -1,0 +1,15 @@
+<!doctype html>
+<title>Your matches</title>
+<h1>Top matches</h1>
+<p>{{ count }} jobs passed the eligibility filter.</p>
+{% for r in results %}
+<div style="border:1px solid #ccc; padding:10px; margin:10px 0">
+  <h3>#{{ loop.index }} {{ r.title }} | {{ r.company }}</h3>
+  <p>{{ r.location }}</p>
+  <p>Final {{ "%.2f"|format(r.final_score) }}
+     (skills {{ "%.2f"|format(r.skill_score) }}, meaning {{ "%.2f"|format(r.semantic_score) }})</p>
+  <p>{{ r.explanation }}</p>
+  <p><a href="{{ r.url }}">Apply link</a> · last checked {{ r.last_checked }}</p>
+</div>
+{% endfor %}
+<a href="/">Try another resume</a>

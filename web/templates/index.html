@@ -1,0 +1,18 @@
+<!doctype html>
+<title>Job Matcher</title>
+<h1>Job Matcher</h1>
+{% if error %}<p style="color:#b00"><b>{{ error }}</b></p>{% endif %}
+<form method="post" enctype="multipart/form-data">
+  <p><label>Resume (PDF): <input type="file" name="resume" accept=".pdf" required></label></p>
+  <p><label>Locations (comma-separated, blank = anywhere in the US):
+     <input name="locations" placeholder="California, New York"></label></p>
+  <p><label><input type="checkbox" name="remote" checked> Include remote jobs</label></p>
+  <p><label>Graduation year: <input name="graduation_year" size="4" placeholder="2028"></label></p>
+  <p><label>Degree:
+     <select name="degree">
+       <option value="bachelors">Bachelor's</option>
+       <option value="masters">Master's</option>
+       <option value="phd">PhD</option>
+     </select></label></p>
+  <button type="submit">Find matches</button>
+</form>

@@ -2,6 +2,7 @@ FLAG_TEXT = {
     "location_unclear": "The location is unclear (remote, country not stated).",
     "graduation_year_differs": "The posting mentions graduation years that don't include yours.",
     "no_skills_listed": "No known skills were found in this posting, so this match is based on meaning only.",
+    "advanced_degree_mentioned": "The posting mentions a Master's or PhD degree, so check whether you qualify.",
 }
 
 
