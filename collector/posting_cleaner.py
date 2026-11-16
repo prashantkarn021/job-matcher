@@ -112,13 +112,27 @@ def strip_boilerplate(text):
     cleaned = "\n".join(kept)
     return cleaned if len(cleaned) > 200 else text  # safety: never end up empty
 
+MIN_REPEATS = 8        
+MIN_LINE_LENGTH = 60   
 
-def clean_job(token, raw):
+def find_repeated_lines(raw_jobs):
+    # Find long lines that appear in many postings of the same board.
+    counts = Counter()
+    for raw in raw_jobs:
+        text = html_to_text(raw.get("content"))
+        for line in set(text.split("\n")):   # set(): count each line once per posting
+            if len(line) >= MIN_LINE_LENGTH:
+                counts[line] += 1
+    return {line for line, n in counts.items() if n >= MIN_REPEATS}
+
+def clean_job(token, raw, repeated_lines=frozenset()):
     # Return (record, reason). record is None when the job is dropped.
     job_id = raw.get("id")
     title = (raw.get("title") or "").strip()
     url = raw.get("absolute_url")
-    description = strip_boilerplate(html_to_text(raw.get("content")))
+    text = html_to_text(raw.get("content"))
+    text = "\n".join(line for line in text.split("\n") if line not in repeated_lines)
+    description = strip_boilerplate(text)
     if not (job_id and title and url and description):
         return None, "invalid"
     if not is_student_role(title):
@@ -152,10 +166,11 @@ if __name__ == "__main__":
         if raw_jobs is None:
             print(f"{token}: FAILED")
             continue
+        repeated = find_repeated_lines(raw_jobs)
         counts = Counter()
         kept = []
         for raw in raw_jobs:
-            record, reason = clean_job(token, raw)
+            record, reason = clean_job(token, raw, repeated)
             counts[reason] += 1
             if record:
                 kept.append(record)

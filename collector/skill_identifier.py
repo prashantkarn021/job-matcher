@@ -47,7 +47,7 @@ if __name__ == "__main__":
 
     from collector.api_fetcher import fetch_board
     from collector.config_loader import load_tokens
-    from collector.posting_cleaner import clean_job
+    from collector.posting_cleaner import clean_job, find_repeated_lines
 
     patterns = build_patterns(load_skills())
     skill_counts = Counter()
@@ -58,8 +58,9 @@ if __name__ == "__main__":
         raw_jobs = fetch_board(token)
         if raw_jobs is None:
             continue
+        repeated = find_repeated_lines(raw_jobs)
         for raw in raw_jobs:
-            record, reason = clean_job(token, raw)
+            record, reason = clean_job(token, raw, repeated)
             if record is None:
                 continue
             total += 1
