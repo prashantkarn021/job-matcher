@@ -112,7 +112,8 @@ def strip_boilerplate(text):
     cleaned = "\n".join(kept)
     return cleaned if len(cleaned) > 200 else text  # safety: never end up empty
 
-MIN_REPEATS = 8        
+MIN_REPEATS = 8 
+MIN_SHARE = 0.3        
 MIN_LINE_LENGTH = 60   
 
 def find_repeated_lines(raw_jobs):
@@ -123,7 +124,8 @@ def find_repeated_lines(raw_jobs):
         for line in set(text.split("\n")):   # set(): count each line once per posting
             if len(line) >= MIN_LINE_LENGTH:
                 counts[line] += 1
-    return {line for line, n in counts.items() if n >= MIN_REPEATS}
+    needed = max(MIN_REPEATS, MIN_SHARE * len(raw_jobs))
+    return {line for line, n in counts.items() if n >= needed}
 
 def clean_job(token, raw, repeated_lines=frozenset()):
     # Return (record, reason). record is None when the job is dropped.
@@ -175,6 +177,6 @@ if __name__ == "__main__":
             if record:
                 kept.append(record)
         print(token, dict(counts))
-        for r in kept[:3]:
+        for r in kept[:6]:
             print("   ", r["title"], "|", r["location"], "|", r["location_status"])
         time.sleep(1)
