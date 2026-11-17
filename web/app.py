@@ -9,6 +9,7 @@ from ranker.eligibility_filter import filter_jobs
 from ranker.hybrid_ranker import rank_jobs
 from ranker.match_explainer import explain_all
 from resume.resume_reader import ResumeError, read_resume
+from collections import Counter
 
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
@@ -41,6 +42,8 @@ def index():
 
     locations = [p.strip() for p in request.form.get("locations", "").split(",") if p.strip()]
     grad = request.form.get("graduation_year", "").strip()
+    if grad and not (grad.isdigit() and len(grad) == 4):
+        return render_template("index.html", error="Please enter the graduation year as 4 digits, like 2028.")
     preferences = {
         "locations": locations,
         "remote": request.form.get("remote") == "on",
@@ -48,17 +51,21 @@ def index():
         "degree": request.form.get("degree", "bachelors"),
     }
 
-    conn = connect()
     try:
-        jobs = load_available_jobs(conn)
-    finally:
-        conn.close()
-    suitable = filter_jobs(jobs, preferences)
-    if not suitable:
-        return render_template("index.html", error="No suitable jobs found.")
-
-    results = explain_all(rank_jobs(profile, suitable), top_n=5)
-    return render_template("results.html", results=results, count=len(suitable))
+        conn = connect()
+        try:
+            jobs = load_available_jobs(conn)
+        finally:
+            conn.close()
+        suitable = filter_jobs(jobs, preferences)
+        if not suitable:
+            return render_template("index.html", error="No suitable jobs found.")
+        results = explain_all(rank_jobs(profile, suitable), top_n=20)
+    except Exception as err:
+        logging.error("matching failed: %s", type(err).__name__)   # no resume text in the log
+        return render_template("index.html", error="PROCESSING_ERROR: Something went wrong while matching. Please try again.")
+    gaps = Counter(s for r in results for s in r["missing_skills"]).most_common(5)
+    return render_template("results.html", results=results, count=len(suitable), gaps=gaps, total=len(results))
 
 
 if __name__ == "__main__":
