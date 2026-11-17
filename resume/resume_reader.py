@@ -25,7 +25,7 @@ def validate_upload(pdf_bytes):
     if len(pdf_bytes) > MAX_BYTES:
         raise ResumeError("TOO_LARGE", "That file is too big. Please upload a PDF under 5 MB.")
     if not pdf_bytes.startswith(b"%PDF"):
-        raise ResumeError("NOT_PDF", "That file is not a PDF. Please upload a text-based PDF.")
+        raise ResumeError("NOT_PDF", "The uploaded file is not a PDF. Please upload another text-based PDF.")
 
 
 def extract_text(pdf_bytes):

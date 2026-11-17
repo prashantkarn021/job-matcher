@@ -4,6 +4,7 @@ from flask import Flask, render_template, request
 
 from collector.job_repository import connect, load_available_jobs
 from collector.skill_identifier import build_patterns, load_skills
+from collector.embedding_builder import get_model
 from ranker.eligibility_filter import filter_jobs
 from ranker.hybrid_ranker import rank_jobs
 from ranker.match_explainer import explain_all
@@ -12,9 +13,16 @@ from resume.resume_reader import ResumeError, read_resume
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
 app = Flask(__name__)
+@app.errorhandler(413)
+def too_large(_err):
+    return render_template(
+        "index.html", error="TOO_LARGE: That file is too big. Please upload a PDF under 5 MB."
+    ), 413
+
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024   # reject uploads over 5 MB
 
 PATTERNS = build_patterns(load_skills())   # built once at startup
+get_model()   # load the embedding model now, not during the first search
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -40,7 +48,11 @@ def index():
         "degree": request.form.get("degree", "bachelors"),
     }
 
-    jobs = load_available_jobs(connect())
+    conn = connect()
+    try:
+        jobs = load_available_jobs(conn)
+    finally:
+        conn.close()
     suitable = filter_jobs(jobs, preferences)
     if not suitable:
         return render_template("index.html", error="No suitable jobs found.")
@@ -50,4 +62,4 @@ def index():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)

@@ -12,6 +12,7 @@ def semantic_score(resume_vectors, job_vectors):
     return max(0.0, float((resume_vectors @ job_vectors.T).max()))
 
 
+MIN_JOB_SKILLS = 3   # a posting listing fewer skills than this is scored as if it listed 3
 def skill_score(resume_skills, job_skills):
     # shared skills / distinct skills in the posting; no skills found -> 0 and uncertain
     job_set = set(job_skills)
@@ -19,7 +20,7 @@ def skill_score(resume_skills, job_skills):
         return 0.0, [], [], True
     matched = sorted(job_set & set(resume_skills))
     missing = sorted(job_set - set(resume_skills))
-    return len(matched) / len(job_set), matched, missing, False
+    return len(matched) / max(len(job_set), MIN_JOB_SKILLS), matched, missing, False
 
 
 def rank_jobs(profile, jobs, top_n=20):
