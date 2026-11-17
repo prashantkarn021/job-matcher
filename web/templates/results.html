@@ -2,14 +2,58 @@
 <title>Your matches</title>
 <h1>Top matches</h1>
 <p>{{ count }} jobs passed the eligibility filter.</p>
+
+<p>
+  <label>Skills vs meaning:
+    <input type="range" id="weight" min="0" max="100" value="70">
+  </label>
+  <span id="weight-label">skills 70% / meaning 30%</span>
+</p>
+
+{% if gaps %}
+<div style="background:#f6f6f6; padding:10px; margin:10px 0">
+  <b>Skills to consider learning</b> (missing from your resume, across your top {{ total }} matches):
+  <ul>{% for skill, n in gaps %}<li>{{ skill }}: asked for in {{ n }} of {{ total }} jobs</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div id="cards">
 {% for r in results %}
-<div style="border:1px solid #ccc; padding:10px; margin:10px 0">
-  <h3>#{{ loop.index }} {{ r.title }} | {{ r.company }}</h3>
+<div class="card" data-skill="{{ r.skill_score }}" data-semantic="{{ r.semantic_score }}"
+     style="border:1px solid #ccc; padding:10px; margin:10px 0">
+  <h3><span class="rank"></span> {{ r.title }} | {{ r.company }}</h3>
   <p>{{ r.location }}</p>
-  <p>Final {{ "%.2f"|format(r.final_score) }}
+  <p>Final <span class="final"></span>
      (skills {{ "%.2f"|format(r.skill_score) }}, meaning {{ "%.2f"|format(r.semantic_score) }})</p>
   <p>{{ r.explanation }}</p>
   <p><a href="{{ r.url }}">Apply link</a> · last checked {{ r.last_checked }}</p>
 </div>
 {% endfor %}
+</div>
 <a href="/">Try another resume</a>
+
+<script>
+const TOP = 5;
+const slider = document.getElementById("weight");
+const label = document.getElementById("weight-label");
+const container = document.getElementById("cards");
+const cards = Array.from(container.querySelectorAll(".card"));
+
+function render() {
+  const w = Number(slider.value) / 100;   // weight given to skills
+  label.textContent = "skills " + slider.value + "% / meaning " + (100 - slider.value) + "%";
+  const scored = cards.map(card => ({
+    card: card,
+    score: w * Number(card.dataset.skill) + (1 - w) * Number(card.dataset.semantic)
+  }));
+  scored.sort((a, b) => b.score - a.score);
+  scored.forEach((item, i) => {
+    item.card.querySelector(".rank").textContent = "#" + (i + 1);
+    item.card.querySelector(".final").textContent = item.score.toFixed(2);
+    item.card.style.display = i < TOP ? "" : "none";
+    container.appendChild(item.card);   // moves the card to its new position
+  });
+}
+slider.addEventListener("input", render);
+render();
+</script>
