@@ -1,0 +1,40 @@
+graph TD
+    subgraph External Datasets
+        skills["skills.json"]
+        companies["companies.json"]
+    end
+
+    subgraph Database
+        db[(SQLite data/jobs.db)]
+    end
+
+    actor["Student"]
+
+    web["Web Interface app.py"]
+    collector["Job Collector<br>run from the command line"]
+    reader["Resume Reader"]
+    filter["Eligibility Filter"]
+    ranker["Hybrid Ranker"]
+    explainer["Match Explainer"]
+    api["Greenhouse Job Board API"]
+
+    skills -->|skills and synonyms| collector
+    skills -->|skills and synonyms| reader
+    companies -->|board tokens| collector
+
+    collector -->|board token, content=true| api
+    api -->|job postings| collector
+    collector -->|jobs, skills, vectors, check times| db
+
+    actor -->|PDF, locations, remote choice,<br>graduation year| web
+    web -->|resume PDF bytes| reader
+    reader -->|resume text and skills, or error| web
+
+    db -->|available jobs, skills, vectors| filter
+    web -->|form choices| filter
+    filter -->|suitable jobs with warnings| ranker
+
+    web -->|resume text and skills| ranker
+    ranker -->|top 20 jobs with scores| explainer
+    explainer -->|top 20 with explanations| web
+    web -->|top 5 results or error message| actor

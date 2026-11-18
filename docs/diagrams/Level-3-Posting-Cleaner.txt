@@ -1,0 +1,19 @@
+graph TD
+    rawPosting["One raw posting<br>(escaped HTML)"] --> htmlToText["html_to_text<br>unescape, remove tags, one<br>line per row"]
+    allPostings["All raw postings of one<br>company"] --> findLines["find_repeated_lines<br>long lines seen in 30<br>percent or more<br>of that company's postings"]
+    
+    htmlToText --> removeLines["Remove the repeated<br>company lines"]
+    findLines -->|set of repeated lines| removeLines
+
+    removeLines --> stripBoi["strip_boilerplate<br>skip sections under<br>headings like<br>Benefits, Pay Range, About"]
+    
+    stripBoi -->|clean description| checkFields{"Has id, title,<br>link and description?"}
+
+    checkFields -->|no| dropInvalid["Dropped: invalid"]
+    checkFields -->|yes| checkTitle{"Title has a student word<br>and no senior word?"}
+
+    checkTitle -->|no| dropNotStudent["Dropped: not_student"]
+    checkTitle -->|yes| checkLoc{"Location is US,<br>unclear, or not US?"}
+
+    checkLoc -->|not US| dropNotUs["Dropped: not_us"]
+    checkLoc -->|US or unclear| kept["Kept: clean job record"]

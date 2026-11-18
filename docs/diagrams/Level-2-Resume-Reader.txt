@@ -1,0 +1,24 @@
+graph TD
+    web["Web Interface"] -->|PDF bytes| reader["Resume Reader"]
+
+    subgraph readerSub ["Resume Reader"]
+        validator["Input Validator<br>is it a PDF, under 5 MB?"]
+        extractor["PDF Text Extractor<br>pypdf, in memory"]
+        cleaner["Text Cleaner"]
+        finder["Skill Finder"]
+        builder["Output Builder"]
+
+        validator -->|accepted PDF| extractor
+        validator -->|NO_FILE, TOO_LARGE, NOT_PDF| builder
+        
+        extractor -->|raw text| cleaner
+        extractor -->|UNREADABLE_PDF, TOO_MANY_PAGES| builder
+
+        cleaner -->|clean text| finder
+        cleaner -->|too little text: UNREADABLE_PDF| builder
+
+        skills["skills.json"] -->|skills and synonyms| finder
+        finder -->|list of skills| builder
+    end
+
+    builder -->|resume text and skills, or error message| web

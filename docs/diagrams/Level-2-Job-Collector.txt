@@ -1,0 +1,32 @@
+graph TD
+    cmd["Command line"] -->|start, with --full or --if-needed| coord["Collection Coordinator"]
+    
+    subgraph Config & Data
+        skills["skills.json"]
+        companies["companies.json"]
+        db[(SQLite jobs.db)]
+    end
+
+    companies -->|board tokens| loader["Config Loader"]
+    loader -->|list of tokens| coord
+
+    skills -->|skills and synonyms| coord
+
+    coord -->|board token| api["API Fetcher"]
+    api -->|request with content=true| gbAPI["Greenhouse Job Board API"]
+    gbAPI -->|JSON job postings| api
+    api -->|raw postings, or nothing if it failed| coord
+
+    coord -->|raw postings| cleaner["Posting Cleaner"]
+    cleaner -->|clean student jobs in the US| coord
+
+    coord -->|new or changed jobs| skillsId["Skill Identifier"]
+    skillsId -->|jobs with skills| embed["Job Embedding Builder"]
+    embed -->|text sections and vectors| repo["Job Repository"]
+
+    coord -->|stored job ids and updated_at| repo
+    repo -->|unchanged job ids and check time| coord
+
+    coord -->|one transaction per board| repo
+    repo --> db
+    db -->|existing records| repo

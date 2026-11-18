@@ -1,0 +1,24 @@
+graph TD
+    db[(SQLite jobs.db)] -->|available jobs, skills, vectors| filter["Eligibility Filter<br>location, years, degree,<br>graduation warning"]
+    web["Web Interface"] -->|form choices| filter
+    web -->|resume text| rankerHybrid["Hybrid Ranker"]
+
+    filter -->|suitable jobs with warnings| rankerHybrid
+
+    subgraph rankerHybrid ["Hybrid Ranker"]
+        vecBuilder["Resume Vector Builder"]
+        vecBuilder -->|resume vectors| meaningScore["Meaning Score<br>best cosine similarity"]
+
+        skillScore["Skill Score<br>shared skills / posting skills,<br>at least 3"]
+        
+        filter -->|suitable jobs with warnings| skillScore
+        filter -->|suitable jobs with warnings| meaningScore
+
+        skillScore -->|skill score, matched and missing skills| finalScore["Final Score and Sort<br>0.7 x skills + 0.3 x meaning"]
+        meaningScore -->|meaning score| finalScore
+    end
+
+    finalScore -->|top 20 ranked jobs| explainer["Match Explainer<br>text templates"]
+    explainer -->|top 20 with explanations| web
+
+    web -->|slider re-sorts, top 5 shown| student["Student"]

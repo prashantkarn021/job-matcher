@@ -1,0 +1,14 @@
+graph TD
+    db["Available jobs from SQLite"] --> checkLoc{"Location matches, or<br>unclear,<br>or remote is allowed?"}
+    forms["Form choices:<br>locations, remote,<br>graduation year"] --> checkLoc
+
+    checkLoc -->|no| removed["Job removed"]
+    checkLoc -->|yes| checkYears{"Posting asks for<br>3 or more years?"}
+
+    checkYears -->|yes| removed
+    checkYears -->|no| checkDegree{"Title needs a higher degree<br>than the student has?"}
+
+    checkDegree -->|yes| removed
+    checkDegree -->|no| addWarnings["Add warnings:<br>location unclear, graduation<br>year differs,<br>Master's or PhD?"]
+
+    addWarnings --> suitable["Suitable jobs with warnings"]
