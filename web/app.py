@@ -48,7 +48,6 @@ def index():
         "locations": locations,
         "remote": request.form.get("remote") == "on",
         "graduation_year": int(grad) if grad.isdigit() else None,
-        "degree": request.form.get("degree", "bachelors"),
     }
 
     try:
