@@ -1,9 +1,20 @@
+"""Posting Cleaner: turns one raw Greenhouse posting into a clean job record (or drops it).
+
+The work is split into small classes, each with ONE reason to change
+(Single Responsibility Principle):
+  HtmlTextExtractor      - escaped HTML -> plain text lines
+  BoilerplateRemover     - removes company text (repeated lines, benefits/legal sections)
+  StudentRoleClassifier  - does the TITLE look like a student / early-career role?
+  LocationClassifier     - is the location in the US, unclear, or outside the US?
+  PostingCleaner         - runs the helpers in order and checks the required fields
+"""
 import html
 import re
-import time
 from collections import Counter
 
 from bs4 import BeautifulSoup
+
+from core.models import CleanResult
 
 # words in the TITLE that suggest a student / early-career role
 INCLUDE_WORDS = re.compile(
@@ -53,40 +64,6 @@ US_PLACE_WORDS = re.compile(
     r"\b(" + "|".join(US_STATE_NAMES + US_CITIES) + r")\b", re.IGNORECASE
 )
 
-
-def html_to_text(raw_html):
-    # Greenhouse sends escaped HTML, so unescape first, then strip tags.
-    decoded = html.unescape(raw_html or "")
-    soup = BeautifulSoup(decoded, "html.parser")
-    text = soup.get_text(separator="\n")
-    lines = [line.strip() for line in text.splitlines()]
-    return "\n".join(line for line in lines if line)
-
-
-def is_student_role(title):
-    return bool(INCLUDE_WORDS.search(title)) and not EXCLUDE_WORDS.search(title)
-
-
-def location_status(location_name):
-    # Return 'US', 'UNCERTAIN' or 'NON_US'.
-    text = location_name or ""
-    # 1) the country is written out
-    if re.search(r"United\s?States|\bUSA\b|\bUS\b", text):
-        return US
-    # 2) a two-letter state code after a comma, like "Seattle, WA"
-    for code in re.findall(r",\s*([A-Z]{2})\b", text):
-        if code in US_STATES:
-            return US
-    # 3) a full state name or a well-known US city anywhere in the text
-    if US_PLACE_WORDS.search(text):
-        return US
-    # 4) nothing left except the word "remote" -> country unknown
-    leftover = re.sub(r"remote|anywhere|[^A-Za-z]", "", text, flags=re.IGNORECASE)
-    if leftover == "":
-        return UNCERTAIN
-    return NON_US
-
-
 # section headings whose text is company boilerplate, not about the job itself
 BOILERPLATE_HEADING = re.compile(
     r"pay range|compensation|salary|benefits|perks|our commitment|diversity|"
@@ -96,87 +73,126 @@ BOILERPLATE_HEADING = re.compile(
 )
 
 
-def looks_like_heading(line):
-    return len(line) <= 60 and not line.endswith((".", ",", ";"))
+MIN_REPEATS = 8        # a long line seen in this many postings of one board = boilerplate
+MIN_SHARE = 0.3        # ...and in at least 30% of that board's postings
+MIN_LINE_LENGTH = 60   # short lines (headings, bullets) are never removed this way
 
 
-def strip_boilerplate(text):
-    # Drop company-intro, benefits and legal sections so they add no fake skills.
-    kept = []
-    skipping = False
-    for line in text.split("\n"):
-        if looks_like_heading(line):
-            skipping = bool(BOILERPLATE_HEADING.match(line))
-        if not skipping:
-            kept.append(line)
-    cleaned = "\n".join(kept)
-    return cleaned if len(cleaned) > 200 else text  # safety: never end up empty
+class HtmlTextExtractor:
+    """Greenhouse sends escaped HTML, so unescape first, then strip the tags."""
 
-MIN_REPEATS = 8 
-MIN_SHARE = 0.3        
-MIN_LINE_LENGTH = 60   
-
-def find_repeated_lines(raw_jobs):
-    # Find long lines that appear in many postings of the same board.
-    counts = Counter()
-    for raw in raw_jobs:
-        text = html_to_text(raw.get("content"))
-        for line in set(text.split("\n")):   # set(): count each line once per posting
-            if len(line) >= MIN_LINE_LENGTH:
-                counts[line] += 1
-    needed = max(MIN_REPEATS, MIN_SHARE * len(raw_jobs))
-    return {line for line, n in counts.items() if n >= needed}
-
-def clean_job(token, raw, repeated_lines=frozenset()):
-    # Return (record, reason). record is None when the job is dropped.
-    job_id = raw.get("id")
-    title = (raw.get("title") or "").strip()
-    url = raw.get("absolute_url")
-    text = html_to_text(raw.get("content"))
-    text = "\n".join(line for line in text.split("\n") if line not in repeated_lines)
-    description = strip_boilerplate(text)
-    if not (job_id and title and url and description):
-        return None, "invalid"
-    if not is_student_role(title):
-        return None, "not_student"
-
-    location_name = (raw.get("location") or {}).get("name", "")
-    status = location_status(location_name)
-    if status == NON_US:
-        return None, "not_us"
-
-    record = {
-        "board": token,
-        "job_id": job_id,
-        "company": raw.get("company_name") or token,
-        "title": title,
-        "location": location_name,
-        "location_status": status,
-        "url": url,
-        "description": description,
-        "updated_at": raw.get("updated_at"),
-    }
-    return record, "kept"
+    def to_text(self, raw_html):
+        decoded = html.unescape(raw_html or "")
+        soup = BeautifulSoup(decoded, "html.parser")
+        text = soup.get_text(separator="\n")
+        lines = [line.strip() for line in text.splitlines()]
+        return "\n".join(line for line in lines if line)
 
 
-if __name__ == "__main__":
-    from collector.api_fetcher import fetch_board
-    from collector.config_loader import load_tokens
+class StudentRoleClassifier:
+    """Looks only at the job title."""
 
-    for token in load_tokens():
-        raw_jobs = fetch_board(token)
-        if raw_jobs is None:
-            print(f"{token}: FAILED")
-            continue
-        repeated = find_repeated_lines(raw_jobs)
+    def is_student_role(self, title):
+        return bool(INCLUDE_WORDS.search(title)) and not EXCLUDE_WORDS.search(title)
+
+
+class LocationClassifier:
+    """Returns US, UNCERTAIN or NON_US for a location text."""
+
+    def classify(self, location_name):
+        text = location_name or ""
+        # 1) the country is written out
+        if re.search(r"United\s?States|\bUSA\b|\bUS\b", text):
+            return US
+        # 2) a two-letter state code after a comma, like "Seattle, WA"
+        for code in re.findall(r",\s*([A-Z]{2})\b", text):
+            if code in US_STATES:
+                return US
+        # 3) a full state name or a well-known US city anywhere in the text
+        if US_PLACE_WORDS.search(text):
+            return US
+        # 4) nothing left except the word "remote" -> country unknown
+        leftover = re.sub(r"remote|anywhere|[^A-Za-z]", "", text, flags=re.IGNORECASE)
+        if leftover == "":
+            return UNCERTAIN
+        return NON_US
+
+
+class BoilerplateRemover:
+    """Removes company text that is not about the job itself."""
+
+    def find_repeated_lines(self, texts):
+        """texts = the plain text of every posting of ONE board.
+        Returns the long lines that show up in many of them (company intros)."""
         counts = Counter()
+        for text in texts:
+            for line in set(text.split("\n")):   # set(): count each line once per posting
+                if len(line) >= MIN_LINE_LENGTH:
+                    counts[line] += 1
+        needed = max(MIN_REPEATS, MIN_SHARE * len(texts))
+        return {line for line, n in counts.items() if n >= needed}
+
+    def remove_lines(self, text, repeated_lines):
+        return "\n".join(line for line in text.split("\n") if line not in repeated_lines)
+
+    def strip_sections(self, text):
+        """Drop benefits / legal / "about us" sections so they add no fake skills."""
         kept = []
-        for raw in raw_jobs:
-            record, reason = clean_job(token, raw, repeated)
-            counts[reason] += 1
-            if record:
-                kept.append(record)
-        print(token, dict(counts))
-        for r in kept[:6]:
-            print("   ", r["title"], "|", r["location"], "|", r["location_status"])
-        time.sleep(1)
+        skipping = False
+        for line in text.split("\n"):
+            if self._looks_like_heading(line):
+                skipping = bool(BOILERPLATE_HEADING.match(line))
+            if not skipping:
+                kept.append(line)
+        cleaned = "\n".join(kept)
+        return cleaned if len(cleaned) > 200 else text  # safety: never end up empty
+
+    @staticmethod
+    def _looks_like_heading(line):
+        return len(line) <= 60 and not line.endswith((".", ",", ";"))
+
+
+class PostingCleaner:
+    """Runs the helper classes in order. The helpers can be replaced (e.g. by test stubs)."""
+
+    def __init__(self, extractor=None, boilerplate=None, roles=None, locations=None):
+        self._extractor = extractor or HtmlTextExtractor()
+        self._boilerplate = boilerplate or BoilerplateRemover()
+        self._roles = roles or StudentRoleClassifier()
+        self._locations = locations or LocationClassifier()
+
+    def find_repeated_lines(self, raw_jobs):
+        """Company paragraphs that repeat across the postings of one board."""
+        texts = [self._extractor.to_text(raw.get("content")) for raw in raw_jobs]
+        return self._boilerplate.find_repeated_lines(texts)
+
+    def clean(self, board, raw, repeated_lines=frozenset()):
+        """Return CleanResult(record, reason). record is None when the job is dropped."""
+        job_id = raw.get("id")
+        title = (raw.get("title") or "").strip()
+        url = raw.get("absolute_url")
+        text = self._extractor.to_text(raw.get("content"))
+        text = self._boilerplate.remove_lines(text, repeated_lines)
+        description = self._boilerplate.strip_sections(text)
+        if not (job_id and title and url and description):
+            return CleanResult(None, "invalid")
+        if not self._roles.is_student_role(title):
+            return CleanResult(None, "not_student")
+
+        location_name = (raw.get("location") or {}).get("name", "")
+        status = self._locations.classify(location_name)
+        if status == NON_US:
+            return CleanResult(None, "not_us")
+
+        record = {
+            "board": board,
+            "job_id": job_id,
+            "company": raw.get("company_name") or board,
+            "title": title,
+            "location": location_name,
+            "location_status": status,
+            "url": url,
+            "description": description,
+            "updated_at": raw.get("updated_at"),
+        }
+        return CleanResult(record, "kept")

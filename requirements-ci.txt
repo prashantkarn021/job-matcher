@@ -1,0 +1,7 @@
+# Light list for GitHub Actions: the tests use fakes, so torch / sentence-transformers are not needed.
+beautifulsoup4==4.15.0
+Flask==3.1.3
+numpy==2.4.6
+pypdf==7.0.1
+requests==2.34.2
+pytest>=8
