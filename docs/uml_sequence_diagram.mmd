@@ -1,0 +1,58 @@
+sequenceDiagram
+    actor Student
+    participant Web as WebApp
+    participant Svc as MatchingService
+    participant RR as ResumeReader
+    participant Val as PdfValidator
+    participant Ext as PypdfTextExtractor
+    participant Skill as SkillIdentifier
+    participant Repo as SqliteJobRepository
+    participant Filter as EligibilityFilter
+    participant Rule as EligibilityRule
+    participant Rank as HybridRanker
+    participant Sem as SemanticScorer
+    participant Emb as MiniLMEmbedder
+    participant Expl as MatchExplainer
+
+    Student->>Web: POST / with PDF and form choices
+    Web->>Web: parse_preferences(form)
+    Web->>Svc: search(pdf_bytes, preferences)
+    Svc->>RR: read(pdf_bytes)
+    RR->>Val: validate(pdf_bytes)
+    RR->>Ext: extract_text(pdf_bytes)
+    Ext-->>RR: raw text
+    RR->>Skill: find_skills(clean text)
+    Skill-->>RR: skill list
+    alt resume cannot be read
+        RR-->>Svc: ResumeError with code and message
+        Svc-->>Web: ResumeError
+        Web-->>Student: form page with the error message
+    else resume is readable
+        RR-->>Svc: ResumeProfile with text and skills
+        Svc->>Repo: load_available_jobs()
+        Repo-->>Svc: jobs with skills and vectors
+        Svc->>Filter: filter(jobs, preferences)
+        loop each job and each rule
+            Filter->>Rule: evaluate(job, preferences)
+            Rule-->>Filter: RuleResult keep, drop or warn
+        end
+        Filter-->>Svc: suitable jobs with warnings
+        alt no suitable jobs
+            Svc-->>Web: SearchOutcome with no results
+            Web-->>Student: No suitable jobs found
+        else some jobs are suitable
+            Svc->>Rank: rank(profile, suitable jobs, top_n 20)
+            Rank->>Sem: embed_resume(resume text)
+            Sem->>Emb: embed(resume sections)
+            Emb-->>Sem: resume vectors
+            Sem-->>Rank: resume vectors
+            loop each suitable job
+                Rank->>Rank: skill score, meaning score, final score
+            end
+            Rank-->>Svc: top 20 ranked jobs
+            Svc->>Expl: explain_all(ranked jobs)
+            Expl-->>Svc: results with explanations
+            Svc-->>Web: SearchOutcome with results, count and skill gaps
+            Web-->>Student: results page with slider and top 5
+        end
+    end

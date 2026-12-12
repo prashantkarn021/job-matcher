@@ -1,0 +1,30 @@
+# things that must NOT go into the image
+.git
+.github
+.gitignore
+.gitattributes
+.pytest_cache
+__pycache__
+*.pyc
+myenv
+venv
+.env
+*.zip
+*.pdf
+*.jpeg
+*.jpg
+*.png
+
+# not needed to run the app
+tests
+testing_files
+docs
+requirements-dev.txt
+requirements-ci.txt
+pytest.ini
+Dockerfile
+.dockerignore
+
+# database side files (the jobs.db snapshot itself IS allowed in, so the demo works at once)
+data/*.db-wal
+data/*.db-shm

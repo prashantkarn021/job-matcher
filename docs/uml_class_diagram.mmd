@@ -1,0 +1,265 @@
+classDiagram
+    direction TB
+
+    class JobSource {
+        <<interface>>
+        +fetch_jobs(board) list
+    }
+    class TokenCounter {
+        <<interface>>
+        +count_tokens(text) int
+    }
+    class Embedder {
+        <<interface>>
+        +model_name str
+        +embed(sections) ndarray
+    }
+    class SkillFinder {
+        <<interface>>
+        +find_skills(text) list
+    }
+    class JobReader {
+        <<interface>>
+        +load_available_jobs() list
+    }
+    class JobWriter {
+        <<interface>>
+        +get_existing(board) dict
+        +save_board(board, prepared, unchanged_ids, checked_at, model_name)
+        +last_success_times() dict
+    }
+    class ResumeTextExtractor {
+        <<interface>>
+        +extract_text(pdf_bytes) str
+    }
+    class EligibilityRule {
+        <<interface>>
+        +evaluate(job, preferences) RuleResult
+    }
+
+    class GreenhouseJobSource {
+        -retries
+        -timeout
+        -http_get
+        -sleep
+        +fetch_jobs(board) list
+    }
+    class JsonFileJobSource {
+        -path
+        +fetch_jobs(board) list
+    }
+    class MiniLMEmbedder {
+        -model_name
+        -model
+        +warm_up()
+        +count_tokens(text) int
+        +embed(sections) ndarray
+    }
+    class SectionSplitter {
+        -counter
+        -max_tokens
+        +split(text) list
+    }
+    class SkillIdentifier {
+        -patterns
+        +find_skills(text) list
+    }
+    class SqliteJobRepository {
+        -db_path
+        +get_existing(board) dict
+        +save_board(board, prepared, unchanged_ids, checked_at, model_name)
+        +last_success_times() dict
+        +load_available_jobs() list
+        +count_available() int
+        +close()
+    }
+
+    class PostingCleaner {
+        -extractor
+        -boilerplate
+        -roles
+        -locations
+        +find_repeated_lines(raw_jobs) set
+        +clean(board, raw, repeated_lines) CleanResult
+    }
+    class HtmlTextExtractor {
+        +to_text(raw_html) str
+    }
+    class BoilerplateRemover {
+        +find_repeated_lines(texts) set
+        +remove_lines(text, repeated_lines) str
+        +strip_sections(text) str
+    }
+    class StudentRoleClassifier {
+        +is_student_role(title) bool
+    }
+    class LocationClassifier {
+        +classify(location_name) str
+    }
+    class CollectionCoordinator {
+        -source
+        -cleaner
+        -skills
+        -splitter
+        -embedder
+        -writer
+        +needs_refresh(boards, max_age_hours) bool
+        +collect_board(board, full) dict
+        +collect_all(boards, full) dict
+    }
+
+    class PdfValidator {
+        +validate(pdf_bytes)
+    }
+    class PypdfTextExtractor {
+        +extract_text(pdf_bytes) str
+    }
+    class ResumeTextCleaner {
+        +clean(text) str
+    }
+    class ResumeReader {
+        -extractor
+        -skills
+        -validator
+        -cleaner
+        -min_text_chars
+        +read(pdf_bytes) ResumeProfile
+    }
+    class ResumeError {
+        +code
+        +message
+    }
+
+    class LocationRule {
+        +evaluate(job, preferences) RuleResult
+    }
+    class ExperienceYearsRule {
+        -limit
+        +evaluate(job, preferences) RuleResult
+    }
+    class GraduationYearRule {
+        +evaluate(job, preferences) RuleResult
+    }
+    class AdvancedDegreeRule {
+        +evaluate(job, preferences) RuleResult
+    }
+    class EligibilityFilter {
+        -rules
+        +filter(jobs, preferences) list
+    }
+    class SkillScorer {
+        -min_job_skills
+        +score(resume_skills, job_skills) SkillScore
+    }
+    class SemanticScorer {
+        -embedder
+        -splitter
+        +embed_resume(text) ndarray
+        +score(resume_vectors, job_vectors) float
+    }
+    class HybridRanker {
+        -skill_scorer
+        -semantic_scorer
+        -skill_weight
+        -semantic_weight
+        +rank(profile, jobs, top_n) list
+    }
+    class MatchExplainer {
+        -flag_text
+        +explain(result) str
+        +explain_all(results, top_n) list
+    }
+    class MatchingService {
+        -job_reader
+        -resume_reader
+        -eligibility_filter
+        -ranker
+        -explainer
+        +search(pdf_bytes, preferences) SearchOutcome
+    }
+    class WebApp {
+        <<module web.app>>
+        +create_app(service) Flask
+        +parse_preferences(form) Preferences
+    }
+    class Bootstrap {
+        <<composition root>>
+        +build_collection_coordinator() tuple
+        +build_matching_service() MatchingService
+    }
+
+    class Preferences {
+        <<data>>
+        +locations
+        +remote
+        +graduation_year
+    }
+    class ResumeProfile {
+        <<data>>
+        +text
+        +skills
+    }
+    class RuleResult {
+        <<data>>
+        +keep
+        +flag
+    }
+    class SearchOutcome {
+        <<data>>
+        +results
+        +suitable_count
+        +skill_gaps
+    }
+
+    JobSource <|.. GreenhouseJobSource
+    JobSource <|.. JsonFileJobSource
+    Embedder <|.. MiniLMEmbedder
+    TokenCounter <|.. MiniLMEmbedder
+    SkillFinder <|.. SkillIdentifier
+    JobReader <|.. SqliteJobRepository
+    JobWriter <|.. SqliteJobRepository
+    ResumeTextExtractor <|.. PypdfTextExtractor
+    EligibilityRule <|.. LocationRule
+    EligibilityRule <|.. ExperienceYearsRule
+    EligibilityRule <|.. GraduationYearRule
+    EligibilityRule <|.. AdvancedDegreeRule
+
+    PostingCleaner o-- HtmlTextExtractor
+    PostingCleaner o-- BoilerplateRemover
+    PostingCleaner o-- StudentRoleClassifier
+    PostingCleaner o-- LocationClassifier
+
+    CollectionCoordinator --> JobSource
+    CollectionCoordinator --> PostingCleaner
+    CollectionCoordinator --> SkillFinder
+    CollectionCoordinator --> SectionSplitter
+    CollectionCoordinator --> Embedder
+    CollectionCoordinator --> JobWriter
+    SectionSplitter --> TokenCounter
+
+    ResumeReader --> ResumeTextExtractor
+    ResumeReader --> SkillFinder
+    ResumeReader o-- PdfValidator
+    ResumeReader o-- ResumeTextCleaner
+    ResumeReader ..> ResumeError : raises
+    ResumeReader ..> ResumeProfile : returns
+
+    EligibilityFilter o-- EligibilityRule
+    EligibilityRule ..> RuleResult : returns
+    SemanticScorer --> Embedder
+    SemanticScorer --> SectionSplitter
+    HybridRanker --> SkillScorer
+    HybridRanker --> SemanticScorer
+
+    MatchingService --> ResumeReader
+    MatchingService --> JobReader
+    MatchingService --> EligibilityFilter
+    MatchingService --> HybridRanker
+    MatchingService --> MatchExplainer
+    MatchingService ..> SearchOutcome : returns
+    EligibilityFilter ..> Preferences : uses
+
+    WebApp --> MatchingService
+    WebApp ..> Preferences : builds
+    Bootstrap ..> CollectionCoordinator : creates
+    Bootstrap ..> MatchingService : creates
