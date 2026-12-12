@@ -1,8 +1,3 @@
-"""The website (Flask). It only handles the web part: read the form, call the service,
-show a page. All the matching logic is in services/matching_service.py.
-
-Run it with:  python -m web.app
-"""
 import logging
 import os
 
