@@ -7,11 +7,11 @@ from core.models import Preferences
 from resume.resume_reader import ResumeError
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024   # reject uploads over 5 MB
-
+MAX_LOCATIONS = 10
 
 def parse_preferences(form):
     """Turn the form into Preferences. Raises ValueError with a message for the student."""
-    locations = [p.strip() for p in form.get("locations", "").split(",") if p.strip()]
+    locations = [p.strip()[:80] for p in form.get("locations", "").split(",") if p.strip()][:MAX_LOCATIONS]
     grad = form.get("graduation_year", "").strip()
     if grad and not (grad.isdigit() and len(grad) == 4):
         raise ValueError("Please enter the graduation year as 4 digits, like 2028.")
@@ -23,9 +23,17 @@ def parse_preferences(form):
 
 
 def create_app(service):
-    """Build the Flask app around a MatchingService (real or fake)."""
+
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"    # results come from a private resume
+        return response
 
     @app.errorhandler(413)
     def too_large(_err):

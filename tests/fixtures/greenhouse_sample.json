@@ -1,0 +1,125 @@
+{
+ "acme": [
+  {
+   "id": 101,
+   "title": "Data Engineering Intern (Summer 2027)",
+   "absolute_url": "https://boards.example.org/acme/jobs/101",
+   "location": {
+    "name": "Seattle, WA"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Build data pipelines with Python and SQL.&lt;/p&gt;&lt;p&gt;Schedule jobs with Airflow and write ETL code.&lt;/p&gt;&lt;p&gt;Pursuing a Bachelor&#x27;s degree in computer science.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 102,
+   "title": "Machine Learning Intern",
+   "absolute_url": "https://boards.example.org/acme/jobs/102",
+   "location": {
+    "name": "San Francisco, CA"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Train machine learning models in Python with PyTorch.&lt;/p&gt;&lt;p&gt;Package services with Docker.&lt;/p&gt;&lt;p&gt;You will graduate in 2027 or 2028.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 103,
+   "title": "PhD Research Intern, AI",
+   "absolute_url": "https://boards.example.org/acme/jobs/103",
+   "location": {
+    "name": "Seattle, WA"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Research new machine learning methods in Python.&lt;/p&gt;&lt;p&gt;Pursuing a PhD degree in a quantitative field.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 104,
+   "title": "Senior Software Engineer",
+   "absolute_url": "https://boards.example.org/acme/jobs/104",
+   "location": {
+    "name": "Seattle, WA"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Lead the platform team. Python and AWS.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 105,
+   "title": "Software Engineering Intern",
+   "absolute_url": "https://boards.example.org/acme/jobs/105",
+   "location": {
+    "name": "Toronto, Canada"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Work with Java and Git.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 106,
+   "title": "Account Executive",
+   "absolute_url": "https://boards.example.org/acme/jobs/106",
+   "location": {
+    "name": "New York, NY"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Sell robots to cities.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 107,
+   "title": "Software Engineering Intern",
+   "absolute_url": "https://boards.example.org/acme/jobs/107",
+   "location": {
+    "name": "Austin, TX"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Build backend services in Java.&lt;/p&gt;&lt;p&gt;5 years of experience with distributed systems is required.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 108,
+   "title": "Marketing Intern",
+   "absolute_url": "https://boards.example.org/acme/jobs/108",
+   "location": {
+    "name": "Remote"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Write blog posts and plan events.&lt;/p&gt;&lt;p&gt;Great communication skills.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 109,
+   "title": "Robotics Intern",
+   "absolute_url": "javascript:alert(1)",
+   "location": {
+    "name": "Boston, MA"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Work on robots.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 110,
+   "title": "Analytics Intern",
+   "absolute_url": "https://boards.example.org/acme/jobs/110",
+   "location": {
+    "name": "Chicago, IL"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Build dashboards with SQL and Tableau.&lt;/p&gt;&lt;p&gt;Analyze data with Python and pandas.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  {
+   "id": 111,
+   "title": "Intern Without Link",
+   "location": {
+    "name": "Seattle, WA"
+   },
+   "content": "&lt;p&gt;Acme Robotics builds delivery robots and wants every new teammate to care about making cities friendlier.&lt;/p&gt;&lt;p&gt;About the role&lt;/p&gt;&lt;p&gt;Build data pipelines with Python and SQL.&lt;/p&gt;&lt;p&gt;Schedule jobs with Airflow and write ETL code.&lt;/p&gt;&lt;p&gt;Pursuing a Bachelor&#x27;s degree in computer science.&lt;/p&gt;&lt;p&gt;Benefits&lt;/p&gt;&lt;p&gt;Free lunch, a gym membership and a learning budget for every employee.&lt;/p&gt;",
+   "updated_at": "2026-12-01T09:00:00-05:00",
+   "company_name": "Acme Robotics"
+  },
+  "not a posting at all"
+ ]
+}

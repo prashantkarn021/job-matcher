@@ -1,13 +1,3 @@
-"""Posting Cleaner: turns one raw Greenhouse posting into a clean job record (or drops it).
-
-The work is split into small classes, each with ONE reason to change
-(Single Responsibility Principle):
-  HtmlTextExtractor      - escaped HTML -> plain text lines
-  BoilerplateRemover     - removes company text (repeated lines, benefits/legal sections)
-  StudentRoleClassifier  - does the TITLE look like a student / early-career role?
-  LocationClassifier     - is the location in the US, unclear, or outside the US?
-  PostingCleaner         - runs the helpers in order and checks the required fields
-"""
 import html
 import re
 from collections import Counter
@@ -82,7 +72,9 @@ class HtmlTextExtractor:
     """Greenhouse sends escaped HTML, so unescape first, then strip the tags."""
 
     def to_text(self, raw_html):
-        decoded = html.unescape(raw_html or "")
+        if not isinstance(raw_html, str):
+            return ""
+        decoded = html.unescape(raw_html)
         soup = BeautifulSoup(decoded, "html.parser")
         text = soup.get_text(separator="\n")
         lines = [line.strip() for line in text.splitlines()]
@@ -163,36 +155,52 @@ class PostingCleaner:
 
     def find_repeated_lines(self, raw_jobs):
         """Company paragraphs that repeat across the postings of one board."""
-        texts = [self._extractor.to_text(raw.get("content")) for raw in raw_jobs]
+        texts = [self._extractor.to_text(raw.get("content")) for raw in raw_jobs if isinstance(raw, dict)]
         return self._boilerplate.find_repeated_lines(texts)
 
     def clean(self, board, raw, repeated_lines=frozenset()):
-        """Return CleanResult(record, reason). record is None when the job is dropped."""
+        """Return CleanResult(record, reason). record is None when the job is dropped.
+        Postings come from outside, so a wrong type or a strange link means "invalid"."""
+        if not isinstance(raw, dict):
+            return CleanResult(None, "invalid")
         job_id = raw.get("id")
-        title = (raw.get("title") or "").strip()
+        title = raw.get("title")
         url = raw.get("absolute_url")
-        text = self._extractor.to_text(raw.get("content"))
+        content = raw.get("content")
+        if not (isinstance(job_id, int) and isinstance(title, str)
+                and isinstance(url, str) and isinstance(content, str)):
+            return CleanResult(None, "invalid")
+        title = title.strip()
+        if not url.startswith(("https://", "http://")):   # blocks javascript: and file: links
+            return CleanResult(None, "invalid")
+
+        text = self._extractor.to_text(content)
         text = self._boilerplate.remove_lines(text, repeated_lines)
         description = self._boilerplate.strip_sections(text)
-        if not (job_id and title and url and description):
+        if not (job_id and title and description):
             return CleanResult(None, "invalid")
         if not self._roles.is_student_role(title):
             return CleanResult(None, "not_student")
 
-        location_name = (raw.get("location") or {}).get("name", "")
+        location = raw.get("location")
+        location_name = location.get("name") if isinstance(location, dict) else ""
+        if not isinstance(location_name, str):
+            location_name = ""
         status = self._locations.classify(location_name)
         if status == NON_US:
             return CleanResult(None, "not_us")
 
+        company = raw.get("company_name")
+        updated_at = raw.get("updated_at")
         record = {
             "board": board,
             "job_id": job_id,
-            "company": raw.get("company_name") or board,
+            "company": company if isinstance(company, str) and company else board,
             "title": title,
             "location": location_name,
             "location_status": status,
             "url": url,
             "description": description,
-            "updated_at": raw.get("updated_at"),
+            "updated_at": updated_at if isinstance(updated_at, str) else None,
         }
         return CleanResult(record, "kept")

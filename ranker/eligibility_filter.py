@@ -1,8 +1,3 @@
-"""Eligibility Filter: removes jobs that do not fit the student.
-
-Open/Closed Principle: every check is its own EligibilityRule class. To add a new check
-you write a new rule and add it to the list in bootstrap.py. EligibilityFilter is not edited.
-"""
 import re
 
 from collector.posting_cleaner import UNCERTAIN
@@ -10,7 +5,7 @@ from core.interfaces import EligibilityRule
 from core.models import RuleResult
 
 YEARS_LIMIT = 3   # drop jobs asking for this many years of experience or more
-YEARS_PATTERN = re.compile(r"(\d{1,2})\s*\+?\s*(?:-|to)?\s*(?:\d{1,2})?\s*years?", re.IGNORECASE)
+YEARS_PATTERN = re.compile(r"(\d{1,2})\s{0,3}\+?\s{0,3}(?:-|to)?\s{0,3}(?:\d{1,2})?\s{0,3}years?", re.IGNORECASE)
 YEAR = re.compile(r"\b(20[2-3]\d)\b")
 TITLE_PHD = re.compile(r"\bph\.?d\b|\bdoctoral\b", re.IGNORECASE)
 TITLE_MASTERS = re.compile(r"\bmaster['’]?s\b", re.IGNORECASE)

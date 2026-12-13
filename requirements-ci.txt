@@ -5,3 +5,6 @@ numpy==2.4.6
 pypdf==7.0.1
 requests==2.34.2
 pytest>=8
+pytest-cov>=5
+pytest-timeout>=2
+hypothesis>=6

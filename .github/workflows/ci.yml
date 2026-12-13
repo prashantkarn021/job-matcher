@@ -25,4 +25,8 @@ jobs:
         run: pip install -r requirements-ci.txt
 
       - name: Run the tests
-        run: python -m pytest -v
+        run: >
+          python -m pytest -v
+          --cov=collector --cov=core --cov=ranker --cov=resume
+          --cov=services --cov=web --cov=bootstrap --cov-branch
+          --cov-report=term-missing --cov-fail-under=90

@@ -107,7 +107,7 @@ def test_cleaner_tidies_spaces_and_blank_lines():
 
 
 def test_validator_accepts_a_pdf_header():
-    PdfValidator().validate(b"%PDF-1.7 ...")     # no error
+    assert PdfValidator().validate(b"%PDF-1.7 ...") is None     # no error is raised
 
 
 # ---------- the real pypdf extractor ----------
