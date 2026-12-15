@@ -206,7 +206,7 @@ class MiniLMEmbedder(Embedder, TokenCounter): ...
 
 ## 4. How I made sure nothing broke
 
-- I ran the old Project 1 code and the new code on the same fake jobs and resumes (cleaner, locations, skills, filter, ranker, explanations, resume errors, and the database over four collection runs) and compared the results. They were **identical**.
+- I ran the old Project 1 code and the new code on the same jobs and resumes (cleaner, locations, skills, filter, ranker, explanations, resume errors, and the database over four collection runs) and compared the results. They were **identical**.
 - `tests/test_end_to_end.py` is a regression test with realistic data and a fixed expected ranking.
 - I ran the real collector twice on the new code. The second run showed every job as `unchanged`, so the new code reads the old database.
 
